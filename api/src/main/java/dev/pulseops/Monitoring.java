@@ -1,0 +1,61 @@
+package dev.pulseops;
+
+import java.util.List;
+import java.util.concurrent.Executors;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+class Monitoring {
+    private final PulseOps.Settings settings;
+    private final JdbcTemplate db;
+    private final Probe probe;
+
+    Monitoring(PulseOps.Settings settings, JdbcTemplate db, Probe probe) {
+        this.settings = settings;
+        this.db = db;
+        this.probe = probe;
+    }
+
+    @Scheduled(initialDelay = 2000, fixedDelay = 15000)
+    void collect() throws Exception {
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            var tasks = settings.targets().stream().map(target -> pool.submit(() -> {
+                var result = probe.check(target.url());
+                return db.update("insert into checks(url,status,latency_ms) values(?,?,?)",
+                        target.url().toString(), result.status(), result.latency());
+            })).toList();
+            for (var task : tasks) task.get();
+        }
+    }
+
+    @Scheduled(fixedDelayString = "PT1H")
+    void expire() {
+        db.update("delete from checks where checked_at < now() - interval '7 days'");
+    }
+
+    @GetMapping("/health")
+    String health() {
+        return "ok";
+    }
+
+    record Sample(long time, int status, long latency, boolean up) {}
+    record Monitor(String name, String url, List<Sample> samples) {}
+
+    @GetMapping("/api/monitors")
+    List<Monitor> monitors() {
+        return settings.targets().stream().map(target -> {
+            String url = target.url().toString();
+            var samples = db.query("""
+                    select checked_at, status, latency_ms from checks
+                    where url = ? and checked_at >= now() - interval '1 hour'
+                    order by checked_at
+                    """, (row, index) -> {
+                var result = new Probe.Result(row.getInt(2), row.getLong(3));
+                return new Sample(row.getTimestamp(1).getTime(), result.status(), result.latency(), result.up());
+            }, url);
+            return new Monitor(target.name(), url, samples);
+        }).toList();
+    }
+}
