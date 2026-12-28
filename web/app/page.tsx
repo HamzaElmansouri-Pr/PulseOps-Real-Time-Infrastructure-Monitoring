@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { average, demoData, uptime, type Monitor, type Sample } from "./data";
 
+import { subscribe, type Transport } from "./feed";
+
 const clock = (time: number) =>
   new Date(time).toLocaleTimeString("en-GB", {
     hour: "2-digit",
@@ -124,38 +126,30 @@ export default function Home() {
   const [now, setNow] = useState(0);
   const [error, setError] = useState(false);
   const [url, setUrl] = useState("");
+  const [transport, setTransport] = useState<Transport>("WebSocket");
   useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        let next: Monitor[];
-        if (demo) next = demoData(Date.now());
-        else {
-          const res = await fetch("/api/monitors", {
-            cache: "no-store",
-            signal: AbortSignal.timeout(4500),
-          });
-          if (!res.ok) throw Error();
-          next = await res.json();
-        }
-        if (active) {
-          setData(next);
-          setError(false);
-          setNow(Date.now());
-        }
-      } catch {
-        if (active) {
-          setError(true);
-          setData([]);
-        }
-      }
+    if (demo) {
+      const update = () => {
+        const time = Date.now();
+        setNow(time);
+        setData(demoData(time));
+      };
+      update();
+      const timer = setInterval(update, 5000);
+      return () => clearInterval(timer);
     }
-    load();
-    const timer = setInterval(load, 5000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
+    return subscribe(
+      (snapshot, mode) => {
+        setTransport(mode);
+        setNow(Date.now());
+        setData(snapshot);
+        setError(false);
+      },
+      () => {
+        setData([]);
+        setError(true);
+      },
+    );
   }, [demo]);
   const monitors = data.map((m) => ({
     ...m,
@@ -209,11 +203,13 @@ export default function Home() {
                   ? "Connection lost"
                   : !data.length
                     ? "Connecting…"
-                    : "Local workspace"}{" "}
+                    : transport}{" "}
               ·{" "}
               {data.length
                 ? "Updated " + new Date(now).toLocaleTimeString("en-GB")
-                : "Retrying every 5s"}
+                : error
+                  ? "Retrying every 5s"
+                  : "Waiting for checks"}
             </p>
           </div>
           <div className="switch">

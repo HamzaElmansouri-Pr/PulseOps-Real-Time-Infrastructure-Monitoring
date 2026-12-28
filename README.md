@@ -50,7 +50,7 @@ npm test
 npm run dev
 ```
 
-Open [PulseOps](http://127.0.0.1:3000). **Live** polls the API every five seconds. **Demo** uses simulated data in your browser and works without Java or Docker. Select a monitor row to change the chart, then hover over a point to inspect its response time. Use the range controls to compare the last 5, 15 or 60 minutes.
+Open [PulseOps](http://127.0.0.1:3000). **Live** uses WebSocket updates. If the connection closes or no snapshot arrives for 30 seconds, the dashboard switches to HTTP polling every five seconds. It automatically resumes streaming when messages return. **Demo** uses simulated data in your browser and works without Java or Docker. Select a monitor row to change the chart, then hover over a point to inspect its response time. Use the range controls to compare the last 5, 15 or 60 minutes.
 
 Uptime counts successful checks divided by all recorded attempts in the selected window. Missing checks do not count as downtime. The average excludes requests without HTTP responses. A monitor with no check in 45 seconds shows as pending. The bars show up to 36 recent checks per monitor.
 
