@@ -101,3 +101,17 @@ Alerts are optional. Configure either channel in the API process environment, th
 Opening and recovery each trigger one asynchronous delivery attempt per configured channel after the database commit. Delivery failures are logged without automatic retries. Alerts include the monitor name, initial HTTP status and detection time. Use non-sensitive monitor names.
 
 Run `PULSE_TEST_DB=true mvn test` inside `api` with Compose running to include the PostgreSQL lifecycle test. It uses temporary tables scoped to its own connection.
+
+## Reports and public status
+
+**Reports** groups checks by UTC hour and day for today and the six preceding dates. Select a monitor and focus, hover or tap a heatmap cell to inspect it. The daily table exports to CSV. Availability is the fraction of successful attempts. Mean latency and discrete P95 use all HTTP responses, including error responses, and exclude timeouts. PostgreSQL computes each percentile directly from the individual latencies in that period. Missing checks remain blank. The current date is partial.
+
+[Service status](http://127.0.0.1:3000/status) starts empty. Opt in by adding a public alias alongside the existing name and URL in `api/monitors.properties`, then restart the API.
+
+```properties
+pulse.targets[0].name=Internal service label
+pulse.targets[0].url=http://127.0.0.1:8080/health
+pulse.targets[0].public-name=API
+```
+
+The visitor page refreshes every 15 seconds. It shows the alias, current state, 24-hour check availability and up to 30 recent or ongoing outages per public service in the last seven days. After 45 seconds without a check, the state becomes unknown. The public API omits URLs, internal names, response codes and acknowledgement details. Publishing an alias also makes historical availability and incident timestamps for that URL visible. Keep the unauthenticated operator dashboard private.

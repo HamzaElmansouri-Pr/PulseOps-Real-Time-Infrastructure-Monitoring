@@ -6,6 +6,14 @@ const config: NextConfig = {
   async rewrites() {
     return [
       {
+        source: "/api/reports",
+        destination: "http://127.0.0.1:8080/api/reports",
+      },
+      {
+        source: "/api/status",
+        destination: "http://127.0.0.1:8080/api/status",
+      },
+      {
         source: "/api/incidents/:id/acknowledge",
         destination: "http://127.0.0.1:8080/api/incidents/:id/acknowledge",
       },
