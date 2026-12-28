@@ -1,0 +1,237 @@
+{
+  "uid": "pulseops-host",
+  "title": "PulseOps · Infrastructure",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "CPU usage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pulseops-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Host",
+          "expr": "system_cpu_usage{job=\"pulseops\"}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "JVM",
+          "expr": "process_cpu_usage{job=\"pulseops\"}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Host memory and disk",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pulseops-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Memory",
+          "expr": "pulseops_resource_ratio{resource=\"memory\",job=\"pulseops\"}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "API filesystem",
+          "expr": "pulseops_resource_ratio{resource=\"disk\",job=\"pulseops\"}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "JVM heap",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pulseops-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Used",
+          "expr": "sum(jvm_memory_used_bytes{area=\"heap\",job=\"pulseops\"})",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Committed",
+          "expr": "sum(jvm_memory_committed_bytes{area=\"heap\",job=\"pulseops\"})",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "JVM threads",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pulseops-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Live",
+          "expr": "jvm_threads_live_threads{job=\"pulseops\"}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Daemon",
+          "expr": "jvm_threads_daemon_threads{job=\"pulseops\"}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Garbage collection · longest pause",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pulseops-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Pause",
+          "expr": "max(jvm_gc_pause_seconds_max{job=\"pulseops\"})",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Collector availability",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pulseops-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Scrape successful",
+          "expr": "up{job=\"pulseops\"}",
+          "range": true
+        }
+      ]
+    }
+  ]
+}
