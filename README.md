@@ -4,14 +4,31 @@ PulseOps tracks website uptime, API response times and the resources used by the
 
 ![PulseOps demo with five monitors and an hour of response times](docs/dashboard.png)
 
-## Roadmap
+## Try the interactive demo
 
-1. **HTTP monitoring** — scheduled website and API checks, PostgreSQL history, Next.js dashboard and Docker Compose for local dependencies.
-2. **Live updates** — stream check results over WebSocket, use Redis for event distribution, and recover missed samples after reconnecting.
-3. **Incident response** — group consecutive failures, track acknowledgement and recovery, and send email and Discord notifications.
-4. **Infrastructure** — collect server and application metrics with Prometheus, build Grafana dashboards and surface resource trends in PulseOps.
-5. **Reporting** — latency heatmaps, historical reports and a public status page with explicitly selected services.
-6. **Portfolio release** — reproducible demo, architecture walkthrough, screenshots, CI and deployment guide.
+Run the simulated dashboard with Node.js 22.13+ and npm. No credentials or services are needed.
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Open [the demo](http://127.0.0.1:3000/demo). Acknowledge the Billing API outage, compare resource usage, inspect a slow hour in **Reports** and open [visitor status](http://127.0.0.1:3000/demo/status). Stop the development server before starting another dashboard on the same port.
+
+[Architecture walkthrough](docs/architecture.md) · [Static demo and deployment guide](docs/deployment.md) · [CI runs and demo downloads](https://github.com/HamzaElmansouri-Pr/PulseOps-Real-Time-Infrastructure-Monitoring/actions/workflows/verify.yml)
+
+| Latency reports | Visitor status |
+| --- | --- |
+| [![Hourly P95 heatmap and daily reports](docs/reports.png)](docs/reports.png) | [![Service availability and incident history](docs/status.png)](docs/status.png) |
+
+## Project scope
+
+- **Spring Boot and PostgreSQL** collect concurrent HTTP checks, group outages and calculate hourly, daily and weekly performance.
+- **Redis and WebSocket** deliver dashboard snapshots, with HTTP fallback during interruptions.
+- **Next.js** provides the operator interface, a visitor status page and an independent static demo.
+- **Prometheus and Grafana** track resource usage and JVM behavior. Docker Compose starts the four supporting services.
+- **Email and Discord** can notify an operator when an incident opens or resolves.
 
 ## Run the collector
 
