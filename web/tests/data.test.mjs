@@ -16,3 +16,19 @@ test("a timeout counts against uptime but has no HTTP latency", () => {
   assert.equal(average(samples), 150);
   assert.equal(uptime(samples), "33.33%");
 });
+
+test("demo outages keep their start time and match the check history", async () => {
+  const { demoData } = await import("../app/data.ts");
+  const start = 3600000;
+  const initial = demoData(start);
+  const later = demoData(start + 30000, start);
+  assert.equal(later[4].incidents[0].started, initial[4].incidents[0].started);
+  assert.equal(
+    later[4].incidents[0].failures,
+    later[4].samples.filter((s) => !s.up).length,
+  );
+  assert.equal(
+    later[1].incidents[0].resolved,
+    later[1].incidents[0].started + 15000,
+  );
+});

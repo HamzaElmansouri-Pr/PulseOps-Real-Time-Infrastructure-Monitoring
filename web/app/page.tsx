@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { average, demoData, uptime, type Monitor, type Sample } from "./data";
 
+import Incidents from "./incidents";
 import { subscribe, type Transport } from "./feed";
 
 const clock = (time: number) =>
@@ -129,10 +130,11 @@ export default function Home() {
   const [transport, setTransport] = useState<Transport>("WebSocket");
   useEffect(() => {
     if (demo) {
+      const sessionStart = Date.now();
       const update = () => {
         const time = Date.now();
         setNow(time);
-        setData(demoData(time));
+        setData(demoData(time, sessionStart));
       };
       update();
       const timer = setInterval(update, 5000);
@@ -269,6 +271,11 @@ export default function Home() {
                   <p>Across all monitors</p>
                 </article>
               </div>
+              <Incidents
+                key={demo ? "demo" : "live"}
+                monitors={data}
+                demo={demo}
+              />
               <article className="chart">
                 <section>
                   <h3>

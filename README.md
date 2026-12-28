@@ -64,6 +64,8 @@ Start both Compose services before Spring Boot. With the collector running, run 
 
 ## Incidents and alerts
 
+In **Demo**, expand Billing API to see the detection time, choose **Acknowledge**, then open **History** to inspect the recovered Gateway API incident. Demo actions stay in the browser.
+
 The first failed check opens an incident. Subsequent failures increment its count until a successful check resolves it. Acknowledgement records that someone saw the outage and leaves the downtime clock running. Durations run from detection to the first successful check, including gaps when the collector was offline. Incident records persist separately from seven-day check retention. Each monitor includes its latest 30 incidents.
 
 Alerts are optional. Configure either channel in the API process environment, then restart the collector. Keep addresses, passwords and webhook URLs out of version control.

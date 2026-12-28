@@ -4,9 +4,25 @@ export type Sample = {
   status: number;
   up: boolean;
 };
-export type Monitor = { name: string; url: string; samples: Sample[] };
+export type Incident = {
+  id: number;
+  started: number;
+  status: number;
+  failures: number;
+  acknowledged: number | null;
+  resolved: number | null;
+};
+export type Monitor = {
+  incidents: Incident[];
+  name: string;
+  url: string;
+  samples: Sample[];
+};
 
-export function demoData(now: number): Monitor[] {
+export function demoData(now: number, sessionStart = now): Monitor[] {
+  const start = Math.floor(sessionStart / 15000) * 15000;
+  const outage = start - 90000;
+  const brief = start - 84 * 15000;
   return [
     "Public website",
     "Gateway API",
@@ -15,12 +31,39 @@ export function demoData(now: number): Monitor[] {
     "Billing API",
   ].map((name, i) => ({
     name,
+    incidents:
+      i === 4
+        ? [
+            {
+              id: 2,
+              started: outage,
+              failures: 1 + Math.floor((now - outage) / 15000),
+              status: 503,
+              acknowledged: null,
+              resolved: null,
+            },
+          ]
+        : i === 1
+          ? [
+              {
+                id: 1,
+                started: brief,
+                failures: 1,
+                status: 503,
+                acknowledged: null,
+                resolved: brief + 15000,
+              },
+            ]
+          : [],
     url:
       "https://" + ["www", "api", "auth", "cdn", "billing"][i] + ".example.com",
     samples: Array.from({ length: 240 }, (_, index) => {
       const tick = Math.floor(now / 15000) - 239 + index;
       const n = tick + 17 * i;
-      const up = !((i === 4 && index >= 233) || (i === 1 && index === 155));
+      const up = !(
+        (i === 4 && tick * 15000 >= outage) ||
+        (i === 1 && tick * 15000 === brief)
+      );
       const latency = Math.round(
         [104, 176, 133, 65, 215][i] +
           20 * Math.sin(n / 6) +
