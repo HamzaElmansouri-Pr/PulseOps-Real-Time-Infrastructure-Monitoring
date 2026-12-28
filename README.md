@@ -1,6 +1,8 @@
 # PulseOps
 
-Personal infrastructure monitoring built in small, runnable increments. The first milestone follows a request from an HTTP probe through storage to a live dashboard.
+PulseOps tracks website uptime and API response times from your machine. A Spring Boot collector records HTTP checks in PostgreSQL and a Next.js dashboard shows the results.
+
+![PulseOps demo with five monitors and an hour of response times](docs/dashboard.png)
 
 ## Roadmap
 
@@ -36,3 +38,20 @@ Use distinct URLs for services you own or have permission to monitor. Keep secre
 Each round sends concurrent GET requests and waits 15 seconds after completion. Latency measures time to response headers. HTTP 200–399 counts as up, redirects are not followed, and status 0 means no HTTP response. The API returns the past hour and prunes checks older than seven days hourly.
 
 Stop the API with Ctrl+C and run `docker compose -p pulseops down` from the repository root. The database volume persists across restarts.
+
+## Open the dashboard
+
+With the collector running, open a second terminal at the repository root. Use Node.js 22.13+ and npm.
+
+```sh
+cd web
+npm ci
+npm test
+npm run dev
+```
+
+Open [PulseOps](http://127.0.0.1:3000). **Live** polls the API every five seconds. **Demo** uses simulated data in your browser and works without Java or Docker. Select a monitor row to change the chart, then hover over a point to inspect its response time. Use the range controls to compare the last 5, 15 or 60 minutes.
+
+Uptime counts successful checks divided by all recorded attempts in the selected window. Missing checks do not count as downtime. The average excludes requests without HTTP responses. A monitor with no check in 45 seconds shows as pending. The bars show up to 36 recent checks per monitor.
+
+For a production build check, run `npm run build` inside `web` with the development server stopped.
