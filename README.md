@@ -55,3 +55,9 @@ Open [PulseOps](http://127.0.0.1:3000). **Live** polls the API every five second
 Uptime counts successful checks divided by all recorded attempts in the selected window. Missing checks do not count as downtime. The average excludes requests without HTTP responses. A monitor with no check in 45 seconds shows as pending. The bars show up to 36 recent checks per monitor.
 
 For a production build check, run `npm run build` inside `web` with the development server stopped.
+
+## Live event flow
+
+After each round commits to PostgreSQL, the collector publishes a refresh notification to the Redis Pub/Sub channel `pulseops:checks`. Subscribers with connected dashboards read the last hour once and broadcast a shared JSON snapshot over `ws://127.0.0.1:8080/ws/monitors`. Each new connection also receives a fresh snapshot. This trades some bandwidth for straightforward recovery without an event log. Redis holds no check history.
+
+Start both Compose services before Spring Boot. With the collector running, run `node --test web/integration/live.mjs` from the repository root on Node 22.13+ to verify delivery across a collection round and a reconnect.

@@ -1,6 +1,9 @@
 package dev.pulseops;
 
 import java.util.List;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.dao.DataAccessException;
+import org.slf4j.LoggerFactory;
 import java.util.concurrent.Executors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -11,11 +14,13 @@ class Monitoring {
     private final PulseOps.Settings settings;
     private final JdbcTemplate db;
     private final Probe probe;
+    private final StringRedisTemplate redis;
 
-    Monitoring(PulseOps.Settings settings, JdbcTemplate db, Probe probe) {
+    Monitoring(PulseOps.Settings settings, JdbcTemplate db, Probe probe, StringRedisTemplate redis) {
         this.settings = settings;
         this.db = db;
         this.probe = probe;
+        this.redis = redis;
     }
 
     @Scheduled(initialDelay = 2000, fixedDelay = 15000)
@@ -27,6 +32,12 @@ class Monitoring {
                         target.url().toString(), result.status(), result.latency());
             })).toList();
             for (var task : tasks) task.get();
+        }
+        try {
+            redis.convertAndSend(LiveConfig.CHANNEL, "refresh");
+        } catch (DataAccessException unavailable) {
+            LoggerFactory.getLogger(Monitoring.class).warn("Checks saved, Redis notification failed: {}",
+                    unavailable.getMessage());
         }
     }
 
