@@ -61,3 +61,22 @@ For a production build check, run `npm run build` inside `web` with the developm
 After each round commits to PostgreSQL, the collector publishes a refresh notification to the Redis Pub/Sub channel `pulseops:checks`. Subscribers with connected dashboards read the last hour once and broadcast a shared JSON snapshot over `ws://127.0.0.1:8080/ws/monitors`. Each new connection also receives a fresh snapshot. This trades some bandwidth for straightforward recovery without an event log. Redis holds no check history.
 
 Start both Compose services before Spring Boot. With the collector running, run `node --test web/integration/live.mjs` from the repository root on Node 22.13+ to verify delivery across a collection round and a reconnect.
+
+## Incidents and alerts
+
+The first failed check opens an incident. Subsequent failures increment its count until a successful check resolves it. Acknowledgement records that someone saw the outage and leaves the downtime clock running. Durations run from detection to the first successful check, including gaps when the collector was offline. Incident records persist separately from seven-day check retention. Each monitor includes its latest 30 incidents.
+
+Alerts are optional. Configure either channel in the API process environment, then restart the collector. Keep addresses, passwords and webhook URLs out of version control.
+
+| Variable | Purpose |
+| --- | --- |
+| `PULSE_ALERTS_DISCORD` | Private Discord webhook URL |
+| `PULSE_ALERTS_FROM`, `PULSE_ALERTS_TO` | SMTP sender and recipient |
+| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT` | SMTP server and port |
+| `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | SMTP login when required |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` | Set to `true` for authenticated SMTP |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` | Set both to `true` for mandatory STARTTLS |
+
+Opening and recovery each trigger one asynchronous delivery attempt per configured channel after the database commit. Delivery failures are logged without automatic retries. Alerts include the monitor name, initial HTTP status and detection time. Use non-sensitive monitor names.
+
+Run `PULSE_TEST_DB=true mvn test` inside `api` with Compose running to include the PostgreSQL lifecycle test. It uses temporary tables scoped to its own connection.

@@ -10,6 +10,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableScheduling
+@org.springframework.scheduling.annotation.EnableAsync
 @EnableConfigurationProperties(PulseOps.Settings.class)
 public class PulseOps {
     public static void main(String[] args) {
