@@ -1,0 +1,11 @@
+.env*
+!.env.example
+target/
+node_modules/
+.next/
+*.log
+*.tsbuildinfo
+next-env.d.ts
+.idea/
+.vscode/
+.DS_Store
