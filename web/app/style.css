@@ -433,3 +433,58 @@ small {
 .incident button:hover {
   background: #205048;
 }
+.views {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+  margin: -10px 0 24px;
+}
+.views button {
+  color: var(--muted);
+  padding: 0 0 14px;
+  border-bottom: 2px solid transparent;
+}
+.views button[aria-pressed="true"] {
+  color: var(--mint);
+  border-color: var(--mint);
+}
+.source {
+  margin: 12px 0 20px;
+}
+.source p {
+  margin: 0;
+}
+.source a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--mint);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.resources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+.resources .plot {
+  height: 135px;
+}
+@media (max-width: 760px) {
+  .resources {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .source {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 480px) {
+  main > section h1 {
+    font-size: 21px;
+  }
+  main > section:first-of-type {
+    flex-wrap: wrap;
+  }
+}

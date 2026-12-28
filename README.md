@@ -1,6 +1,6 @@
 # PulseOps
 
-PulseOps tracks website uptime and API response times from your machine. A Spring Boot collector records HTTP checks in PostgreSQL and a Next.js dashboard shows the results.
+PulseOps tracks website uptime, API response times and the resources used by the machine running the collector. Inspect outages, acknowledge incidents and compare CPU, memory, disk and JVM trends in a local Next.js dashboard.
 
 ![PulseOps demo with five monitors and an hour of response times](docs/dashboard.png)
 
@@ -15,7 +15,7 @@ PulseOps tracks website uptime and API response times from your machine. A Sprin
 
 ## Run the collector
 
-Use Java 21, Maven 3.9+ and Docker Compose. From the repository root run
+Use Java 21, Maven 3.9+ and Docker Compose on Linux. Prometheus and Grafana use host networking to reach loopback services. For HTTP monitoring alone, append `db redis` to the Compose command. From the repository root run
 
 ```sh
 docker compose -p pulseops up -d --wait
@@ -56,11 +56,30 @@ Uptime counts successful checks divided by all recorded attempts in the selected
 
 For a production build check, run `npm run build` inside `web` with the development server stopped.
 
+## Infrastructure
+
+Select **Infrastructure** to see five-second readings for the machine running Spring Boot. The 5-minute, 15-minute and 1-hour views fill as Prometheus collects samples. **Demo** simulates a complete window locally.
+
+![Infrastructure charts in demo mode](docs/infrastructure.png)
+
+| Chart | Measurement |
+| --- | --- |
+| Host CPU | System CPU usage reported by the JVM across logical processors |
+| Host memory | Total less available memory on Linux, with JVM-reported free memory as a fallback |
+| Disk usage | Allocated share of the filesystem containing the API working directory |
+| JVM heap | Used Java heap divided by its maximum capacity |
+
+[Prometheus](http://127.0.0.1:9090/targets) scrapes [Spring Boot Actuator](http://127.0.0.1:8080/actuator/prometheus) every five seconds. The named metrics volume has seven-day and 512 MB retention settings. The dashboard reads a fixed Prometheus query through Next.js. Failed scrapes leave gaps. A collector outage and an unreachable Prometheus server are shown separately.
+
+[Grafana](http://127.0.0.1:3001/d/pulseops-host) includes host and process CPU, memory and disk, heap allocation, thread counts, garbage collection pauses and scrape health. The dashboard and data source load from `monitoring/` on startup. Grafana allows anonymous viewing on loopback. Keep these services local.
+
+After the first two scrapes, run `node --test web/integration/resources.mjs` with Node 22.13+ from the repository root to compare the dashboard readings to Prometheus and check the Grafana configuration.
+
 ## Live event flow
 
 After each round commits to PostgreSQL, the collector publishes a refresh notification to the Redis Pub/Sub channel `pulseops:checks`. Subscribers with connected dashboards read the last hour once and broadcast a shared JSON snapshot over `ws://127.0.0.1:8080/ws/monitors`. Each new connection also receives a fresh snapshot. This trades some bandwidth for straightforward recovery without an event log. Redis holds no check history.
 
-Start both Compose services before Spring Boot. With the collector running, run `node --test web/integration/live.mjs` from the repository root on Node 22.13+ to verify delivery across a collection round and a reconnect.
+Start PostgreSQL and Redis before Spring Boot. With the collector running, run `node --test web/integration/live.mjs` from the repository root on Node 22.13+ to verify delivery across a collection round and a reconnect.
 
 ## Incidents and alerts
 

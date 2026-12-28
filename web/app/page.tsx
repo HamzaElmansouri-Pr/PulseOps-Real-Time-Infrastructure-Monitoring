@@ -10,117 +10,16 @@ import {
   ArrowUpRight,
   ChevronDown,
 } from "lucide-react";
-import { average, demoData, uptime, type Monitor, type Sample } from "./data";
+import { average, demoData, uptime, type Monitor } from "./data";
 
 import Incidents from "./incidents";
 import { subscribe, type Transport } from "./feed";
 
-const clock = (time: number) =>
-  new Date(time).toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
-function Chart({
-  samples,
-  now,
-  minutes,
-}: {
-  samples: Sample[];
-  now: number;
-  minutes: number;
-}) {
-  const [cursor, setCursor] = useState<number | null>(null);
-  const points = samples.filter((s) => s.status);
-  const peak = Math.max(4, ...points.map((s) => s.latency));
-  const step = 10 ** Math.floor(Math.log10(peak / 4));
-  const max = 4 * step * Math.ceil(peak / (4 * step));
-  const x = (s: Sample) => 100 * (1 - (now - s.time) / (minutes * 60000));
-  const y = (s: Sample) => 100 - (100 * s.latency) / max;
-  const nearest =
-    cursor === null
-      ? undefined
-      : points.reduce<Sample | undefined>(
-          (a, b) =>
-            !a || Math.abs(x(b) - cursor) < Math.abs(x(a) - cursor) ? b : a,
-          undefined,
-        );
-  const groups: Sample[][] = [];
-  points.forEach((s, i) => {
-    if (!i || s.time - points[i - 1].time > 30000) groups.push([]);
-    groups[groups.length - 1].push(s);
-  });
-  return (
-    <div
-      className="plot"
-      onPointerLeave={() => setCursor(null)}
-      onPointerMove={(e) => {
-        const box = e.currentTarget.getBoundingClientRect();
-        setCursor((100 * (e.clientX - box.left)) / box.width);
-      }}
-    >
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div className="grid" key={i} style={{ top: i * 25 + "%" }}>
-          <span>{(max * (4 - i)) / 4}</span>
-        </div>
-      ))}
-      <svg
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        aria-label="Response time in milliseconds"
-      >
-        <defs>
-          <linearGradient id="area" x1="0" x2="0" y1="0" y2="1">
-            <stop stopColor="#48e2c0" stopOpacity=".27" />
-            <stop offset="1" stopColor="#48e2c0" stopOpacity=".01" />
-          </linearGradient>
-        </defs>
-        {groups.map((g) => {
-          const path = "M" + g.map((s) => x(s) + "," + y(s)).join(" L");
-          return (
-            <g key={g[0].time}>
-              <path fill="url(#area)" d={path + " V100 H" + x(g[0]) + " Z"} />
-              <path
-                d={path}
-                stroke="#48e2c0"
-                strokeWidth="2"
-                vectorEffect="non-scaling-stroke"
-                fill="none"
-                strokeLinejoin="round"
-              />
-            </g>
-          );
-        })}
-      </svg>
-      {groups.map((g) => (
-        <i
-          className="dot"
-          key={g[0].time}
-          style={{
-            left: x(g[g.length - 1]) + "%",
-            top: y(g[g.length - 1]) + "%",
-          }}
-        />
-      ))}
-      {!points.length && <small>Waiting for HTTP responses</small>}
-      {nearest && (
-        <div className="cursor" style={{ left: x(nearest) + "%" }}>
-          <b style={x(nearest) > 65 ? { right: 8 } : { left: 8 }}>
-            {new Date(nearest.time).toLocaleTimeString("en-GB")} ·{" "}
-            {nearest.latency} ms
-          </b>
-        </div>
-      )}
-      <div className="ticks">
-        {[4, 3, 2, 1, 0].map((i) => (
-          <span key={i}>{i ? clock(now - i * minutes * 15000) : "Now"}</span>
-        ))}
-      </div>
-    </div>
-  );
-}
+import Chart from "./chart";
+import Infrastructure from "./infrastructure";
 
 export default function Home() {
+  const [infra, setInfra] = useState(false);
   const [demo, setDemo] = useState(false);
   const [minutes, setMinutes] = useState(15);
   const [data, setData] = useState<Monitor[]>([]);
@@ -129,6 +28,7 @@ export default function Home() {
   const [url, setUrl] = useState("");
   const [transport, setTransport] = useState<Transport>("WebSocket");
   useEffect(() => {
+    if (infra) return;
     if (demo) {
       const sessionStart = Date.now();
       const update = () => {
@@ -152,7 +52,7 @@ export default function Home() {
         setError(true);
       },
     );
-  }, [demo]);
+  }, [demo, infra]);
   const monitors = data.map((m) => ({
     ...m,
     samples: m.samples.filter((s) => now - s.time <= minutes * 60000),
@@ -195,24 +95,45 @@ export default function Home() {
         </nav>
       </header>
       <main>
+        <div className="views">
+          {["Overview", "Infrastructure"].map((label, i) => (
+            <button
+              key={label}
+              aria-pressed={infra === !!i}
+              onClick={() => {
+                if (infra !== !!i) {
+                  setData([]);
+                  setError(false);
+                  setInfra(!!i);
+                }
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <section>
           <div>
-            <h1>Overview</h1>
-            <p>
-              {demo
-                ? "Simulated data"
-                : error
-                  ? "Connection lost"
-                  : !data.length
-                    ? "Connecting…"
-                    : transport}{" "}
-              ·{" "}
-              {data.length
-                ? "Updated " + new Date(now).toLocaleTimeString("en-GB")
-                : error
-                  ? "Retrying every 5s"
-                  : "Waiting for checks"}
-            </p>
+            <h1>{infra ? "Infrastructure" : "Overview"}</h1>
+            {!infra && (
+              <>
+                <p>
+                  {demo
+                    ? "Simulated data"
+                    : error
+                      ? "Connection lost"
+                      : !data.length
+                        ? "Connecting…"
+                        : transport}{" "}
+                  ·{" "}
+                  {data.length
+                    ? "Updated " + new Date(now).toLocaleTimeString("en-GB")
+                    : error
+                      ? "Retrying every 5s"
+                      : "Waiting for checks"}
+                </p>
+              </>
+            )}
           </div>
           <div className="switch">
             {[5, 15, 60].map((t) => (
@@ -226,7 +147,13 @@ export default function Home() {
             ))}
           </div>
         </section>
-        {error ? (
+        {infra ? (
+          <Infrastructure
+            key={String(demo) + minutes}
+            demo={demo}
+            minutes={minutes}
+          />
+        ) : error ? (
           <article role="alert">
             Cannot reach the collector. Check Spring Boot and PostgreSQL, or
             choose Demo to explore sample data.
@@ -296,7 +223,13 @@ export default function Home() {
                     <ChevronDown size={15} />
                   </div>
                 </section>
-                <Chart samples={selected.samples} now={now} minutes={minutes} />
+                <Chart
+                  points={selected.samples
+                    .filter((s) => s.status)
+                    .map((s) => ({ time: s.time, value: s.latency }))}
+                  now={now}
+                  minutes={minutes}
+                />
               </article>
               <article className="table">
                 <h3>
