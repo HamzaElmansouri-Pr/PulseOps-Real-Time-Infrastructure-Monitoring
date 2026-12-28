@@ -14,13 +14,16 @@ class Monitoring {
     private final PulseOps.Settings settings;
     private final JdbcTemplate db;
     private final Probe probe;
+    private final Incidents incidents;
     private final StringRedisTemplate redis;
 
-    Monitoring(PulseOps.Settings settings, JdbcTemplate db, Probe probe, StringRedisTemplate redis) {
+    Monitoring(PulseOps.Settings settings, JdbcTemplate db, Probe probe, StringRedisTemplate redis,
+               Incidents incidents) {
         this.settings = settings;
         this.db = db;
         this.probe = probe;
         this.redis = redis;
+        this.incidents = incidents;
     }
 
     @Scheduled(initialDelay = 2000, fixedDelay = 15000)
@@ -28,11 +31,20 @@ class Monitoring {
         try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
             var tasks = settings.targets().stream().map(target -> pool.submit(() -> {
                 var result = probe.check(target.url());
-                return db.update("insert into checks(url,status,latency_ms) values(?,?,?)",
-                        target.url().toString(), result.status(), result.latency());
+                incidents.recordCheck(target, result);
+                return null;
             })).toList();
             for (var task : tasks) task.get();
         }
+        refresh();
+    }
+
+    @PostMapping(value = "/api/incidents/{id}/acknowledge", headers = "X-PulseOps=dashboard")
+    void acknowledge(@PathVariable long id) {
+        if (incidents.acknowledge(id)) refresh();
+    }
+
+    private void refresh() {
         try {
             redis.convertAndSend(LiveConfig.CHANNEL, "refresh");
         } catch (DataAccessException unavailable) {
@@ -52,7 +64,7 @@ class Monitoring {
     }
 
     record Sample(long time, int status, long latency, boolean up) {}
-    record Monitor(String name, String url, List<Sample> samples) {}
+    record Monitor(String name, String url, List<Sample> samples, List<Incidents.Incident> incidents) {}
 
     @GetMapping("/api/monitors")
     List<Monitor> monitors() {
@@ -66,7 +78,7 @@ class Monitoring {
                 var result = new Probe.Result(row.getInt(2), row.getLong(3));
                 return new Sample(row.getTimestamp(1).getTime(), result.status(), result.latency(), result.up());
             }, url);
-            return new Monitor(target.name(), url, samples);
+            return new Monitor(target.name(), url, samples, incidents.history(url));
         }).toList();
     }
 }

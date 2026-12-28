@@ -15,7 +15,7 @@ class MonitorSocketTest {
         var source = mock(Monitoring.class);
         var client = mock(WebSocketSession.class);
         var socket = new MonitorSocket(source, new ObjectMapper());
-        var history = List.of(new Monitoring.Monitor("API", "http://localhost", List.of()));
+        var history = List.of(new Monitoring.Monitor("API", "http://localhost", List.of(), List.of()));
         when(source.monitors()).thenReturn(List.of()).thenReturn(history);
         socket.broadcast();
         verifyNoInteractions(source);
