@@ -1,0 +1,65 @@
+name: Verify PulseOps
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      PULSE_TEST_DB: "true"
+      EXPECT_PRIVATE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: api/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Start local dependencies
+        run: docker compose -p pulseops up -d --wait
+      - name: Test and package the collector
+        run: mvn -B -f api/pom.xml verify
+      - name: Test and build both web targets
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npm run demo:build
+          test -s portfolio/out/index.html
+          test -s portfolio/out/demo/status/index.html
+          test ! -e portfolio/out/api
+      - name: Check live data, privacy, reports and Grafana
+        run: |
+          java -jar api/target/pulseops-0.1.0.jar > "$RUNNER_TEMP/api.log" 2>&1 &
+          api=$!
+          npm --prefix web start > "$RUNNER_TEMP/web.log" 2>&1 &
+          web=$!
+          trap 'kill "$api" "$web" || true' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8080/health
+          curl --retry 30 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:3000/ > /dev/null
+          node --test web/integration/live.mjs
+          node --test web/integration/reporting.mjs web/integration/resources.mjs
+      - name: Show service logs on failure
+        if: failure()
+        run: |
+          tail -n 80 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log" || true
+          docker compose -p pulseops logs --tail 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulseops-demo
+          path: web/portfolio/out/
+          if-no-files-found: error
