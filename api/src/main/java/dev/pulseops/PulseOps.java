@@ -20,7 +20,7 @@ public class PulseOps {
     @ConfigurationProperties("pulse")
     record Settings(List<Target> targets) {}
 
-    record Target(String name, URI url) {
+    record Target(String name, URI url, String publicName) {
         Target {
             if (name == null || name.isBlank() || url == null || url.getHost() == null
                     || url.getUserInfo() != null || !List.of("http", "https").contains(url.getScheme())) {

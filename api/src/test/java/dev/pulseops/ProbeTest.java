@@ -31,7 +31,7 @@ class ProbeTest {
     @Test
     void rejectsCredentialsAndNonHttpTargets() {
         for (String url : new String[]{"ftp://localhost", "http://user:pass@localhost"}) {
-            assertThrows(IllegalArgumentException.class, () -> new PulseOps.Target("Local", URI.create(url)));
+            assertThrows(IllegalArgumentException.class, () -> new PulseOps.Target("Local", URI.create(url), null));
         }
     }
 }

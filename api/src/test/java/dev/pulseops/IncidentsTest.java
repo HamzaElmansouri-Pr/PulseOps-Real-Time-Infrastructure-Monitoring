@@ -22,7 +22,7 @@ class IncidentsTest {
             db.execute(schema.replace("CREATE TABLE IF NOT EXISTS", "CREATE TEMP TABLE"));
             var events = new ArrayList<Object>();
             var service = new Incidents(db, events::add);
-            var target = new PulseOps.Target("Test", URI.create("http://localhost"));
+            var target = new PulseOps.Target("Test", URI.create("http://localhost"), null);
             String url = target.url().toString();
             var down = new Probe.Result(503, 12);
             var up = new Probe.Result(200, 7);
