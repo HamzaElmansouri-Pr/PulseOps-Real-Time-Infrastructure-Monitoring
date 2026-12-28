@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "demo:build": "next build portfolio --webpack",
     "test": "node --experimental-strip-types --test tests/*.mjs",
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build --webpack",

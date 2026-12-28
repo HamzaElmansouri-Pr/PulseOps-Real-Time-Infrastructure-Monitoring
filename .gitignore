@@ -10,3 +10,4 @@ next-env.d.ts
 .vscode/
 .DS_Store
 /api/monitors.properties
+/web/portfolio/out/
